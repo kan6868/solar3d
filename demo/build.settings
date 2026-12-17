@@ -12,6 +12,8 @@ settings =
         {
             -- required for a depth buffer (the plugin.s3d package adds this line too)
             [[<meta-data android:name="wantsDepthBuffer" android:value="true" />]],
+            -- engine patch (corona_s2d, branch ANGLE-stuffs): ask for an OpenGL ES 3.0 context, which enables instancing
+            [[<meta-data android:name="wantsOpenGLES3" android:value="true" />]],
         },
     },
 

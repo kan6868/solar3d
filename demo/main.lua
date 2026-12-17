@@ -2,29 +2,29 @@
 -- ambient occlusion, hemisphere light, focus area, OBJ animation, dynamic mesh (pond with ripples), sprites
 display.setStatusBar( display.HiddenStatusBar )
 -- Load plugin.s3d.dll from the project folder (Windows Simulator), copied to a temp folder so it is never locked.
--- do
---     local main = system.pathForFile( "main.lua", system.ResourceDirectory )
---     local dir = main and main:match( "^(.*)[/\\]main%.lua$" )
---     if dir then
---         local loaded = false
---         local okLfs, lfs = pcall( require, "lfs" )
---         local src = io.open( dir .. "\\plugin.s3d.dll", "rb" )
---         if okLfs and src then
---             local data = src:read( "*a" )
---             src:close()
---             local tmp = system.pathForFile( "", system.TemporaryDirectory )
---             local d = tmp .. "\\s3d_" .. os.time() .. "_" .. math.random( 100000 )
---             lfs.mkdir( d ); lfs.mkdir( d .. "\\plugin" )
---             local out = io.open( d .. "\\plugin\\s3d.dll", "wb" )
---             if out then
---                 out:write( data ); out:close()
---                 package.cpath = d .. "\\?.dll;" .. package.cpath
---                 loaded = true
---             end
---         end
---         if not loaded then package.cpath = dir .. "\\?.dll;" .. dir .. "/?.so;" .. package.cpath end
---     end
--- end
+do
+    local main = system.pathForFile( "main.lua", system.ResourceDirectory )
+    local dir = main and main:match( "^(.*)[/\\]main%.lua$" )
+    if dir then
+        local loaded = false
+        local okLfs, lfs = pcall( require, "lfs" )
+        local src = io.open( dir .. "\\plugin.s3d.dll", "rb" )
+        if okLfs and src then
+            local data = src:read( "*a" )
+            src:close()
+            local tmp = system.pathForFile( "", system.TemporaryDirectory )
+            local d = tmp .. "\\s3d_" .. os.time() .. "_" .. math.random( 100000 )
+            lfs.mkdir( d ); lfs.mkdir( d .. "\\plugin" )
+            local out = io.open( d .. "\\plugin\\s3d.dll", "wb" )
+            if out then
+                out:write( data ); out:close()
+                package.cpath = d .. "\\?.dll;" .. package.cpath
+                loaded = true
+            end
+        end
+        if not loaded then package.cpath = dir .. "\\?.dll;" .. dir .. "/?.so;" .. package.cpath end
+    end
+end
 local s3d = require( "plugin.s3d" )
 print( "s3d version", s3d.version, "backend", s3d.backend )
 

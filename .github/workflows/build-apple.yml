@@ -1,0 +1,81 @@
+# Builds plugin.s3d for macOS and iOS on GitHub's macOS runners and packages the data.tgz files.
+# Run it by hand: Actions > Build Apple > Run workflow. Nothing runs on push, nothing is released.
+# Result: the "plugin.s3d-apple" artifact with plugin.s3d-<platform>.tgz for mac-sim, macos, iphone, iphone-sim.
+name: Build Apple
+
+on:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: bash tools/build_apple.sh macos build-macos
+      - name: Check
+        run: |
+          set -e
+          f=build-macos/plugin_s3d.dylib
+          lipo -archs "$f"
+          exported=$(nm -gU "$f" | awk '{print $3}' | sort -u)
+          echo "exported: $exported"
+          [ "$exported" = "_luaopen_plugin_s3d" ] || { echo "ERROR: unexpected exported symbols"; exit 1; }
+          otool -L "$f"
+          if otool -L "$f" | tail -n +2 | grep -v -e OpenGL.framework -e libSystem; then
+            echo "ERROR: links a library macOS does not ship"; exit 1
+          fi
+          for a in x86_64 arm64; do vtool -arch $a -show-build "$f" | grep -E "minos|platform"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: build-macos/plugin_s3d.dylib
+
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: bash tools/build_apple.sh ios build-ios
+      - name: Check
+        run: |
+          set -e
+          for f in build-ios/device/libplugin_s3d.a build-ios/simulator/libplugin_s3d.a; do
+            lipo -info "$f"
+            exported=$(nm -gU -j "$f" | grep -v -e '^$' -e ':$' | sort -u)
+            [ "$exported" = "_luaopen_plugin_s3d" ] || { echo "ERROR: $f exports: $exported"; exit 1; }
+          done
+          echo "symbols the app must provide (Corona API, Lua, OpenGL ES):"
+          nm -u build-ios/device/libplugin_s3d.a | grep -e '_Corona' -e '_gl' | sort -u | tr '\n' ' '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: build-ios/*/libplugin_s3d.a
+
+  package:
+    needs: [macos, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Package
+        run: |
+          set -e
+          mkdir -p dist out
+          for p in mac-sim macos; do
+            mkdir -p dist/$p
+            cp artifacts/macos/plugin_s3d.dylib packaging/macos/metadata.lua dist/$p/
+          done
+          mkdir -p dist/iphone dist/iphone-sim
+          cp artifacts/ios/device/libplugin_s3d.a packaging/ios/metadata.lua dist/iphone/
+          cp artifacts/ios/simulator/libplugin_s3d.a packaging/ios/metadata.lua dist/iphone-sim/
+          for p in mac-sim macos iphone iphone-sim; do
+            tar -czf out/plugin.s3d-$p.tgz -C dist/$p .
+            echo "$p:"; tar -tzvf out/plugin.s3d-$p.tgz
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin.s3d-apple
+          path: out/*.tgz
