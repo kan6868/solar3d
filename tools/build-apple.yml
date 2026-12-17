@@ -21,10 +21,13 @@ jobs:
           exported=$(nm -gU "$f" | awk '{print $3}' | sort -u)
           echo "exported: $exported"
           [ "$exported" = "_luaopen_plugin_s3d" ] || { echo "ERROR: unexpected exported symbols"; exit 1; }
-          otool -L "$f"
-          if otool -L "$f" | tail -n +2 | grep -v -e OpenGL.framework -e libSystem; then
-            echo "ERROR: links a library macOS does not ship"; exit 1
-          fi
+          for a in x86_64 arm64; do
+            # line 1: "<file> (architecture ...):", line 2: the library's own install name, then its dependencies
+            otool -L -arch $a "$f"
+            if otool -L -arch $a "$f" | tail -n +3 | grep -v -e OpenGL.framework -e libSystem; then
+              echo "ERROR: $a links a library macOS does not ship"; exit 1
+            fi
+          done
           for a in x86_64 arm64; do vtool -arch $a -show-build "$f" | grep -E "minos|platform"; done
       - uses: actions/upload-artifact@v4
         with:
