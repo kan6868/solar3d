@@ -22,9 +22,9 @@ jobs:
           echo "exported: $exported"
           [ "$exported" = "_luaopen_plugin_s3d" ] || { echo "ERROR: unexpected exported symbols"; exit 1; }
           for a in x86_64 arm64; do
-            # line 1: "<file> (architecture ...):", line 2: the library's own install name, then its dependencies
+            # dependency lines start with a tab; the library's own install name (plugin_s3d.dylib) is not a dependency
             otool -L -arch $a "$f"
-            if otool -L -arch $a "$f" | tail -n +3 | grep -v -e OpenGL.framework -e libSystem; then
+            if otool -L -arch $a "$f" | grep $'^\t' | grep -v -e plugin_s3d.dylib -e OpenGL.framework -e libSystem; then
               echo "ERROR: $a links a library macOS does not ship"; exit 1
             fi
           done
