@@ -28,7 +28,7 @@ jobs:
               echo "ERROR: $a links a library macOS does not ship"; exit 1
             fi
           done
-          for a in x86_64 arm64; do vtool -arch $a -show-build "$f" | grep -E "minos|platform"; done
+          for a in x86_64 arm64; do echo "$a:"; vtool -arch $a -show-build "$f" | grep -E "minos|version|platform" || true; done
       - uses: actions/upload-artifact@v4
         with:
           name: macos
